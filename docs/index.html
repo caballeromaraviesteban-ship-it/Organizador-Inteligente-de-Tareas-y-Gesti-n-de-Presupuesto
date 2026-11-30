@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Organizador de Tareas y Presupuesto - Grupo 8</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="cabecera">
+    <div>
+      <h1>Organizador Inteligente de Tareas y Presupuesto</h1>
+      <p class="sub">Grupo 8 · Estructura de Datos · Núcleo en C++ compilado a WebAssembly</p>
+    </div>
+    <div id="estado-carga" class="estado-carga">Cargando módulo WebAssembly…</div>
+  </header>
+
+  <div id="aviso" class="aviso oculto" role="status" aria-live="polite"></div>
+
+  <main class="paneles">
+    <!-- ===================== PANEL IZQUIERDO ===================== -->
+    <section class="panel" aria-labelledby="t-proyectos">
+      <h2 id="t-proyectos">Proyectos <span class="etiqueta-ed">lista doblemente enlazada</span></h2>
+
+      <form id="form-proyecto" class="formulario">
+        <label>Nombre <input id="p-nombre" maxlength="50" required placeholder="Ej. Feria de ciencias"></label>
+        <label>Presupuesto inicial (S/) <input id="p-presupuesto" type="number" min="0" step="0.01" required placeholder="500.00"></label>
+        <button type="submit" class="btn primario">Crear proyecto</button>
+      </form>
+
+      <div class="fila-botones" role="group" aria-label="Orden del recorrido">
+        <button id="orden-adelante" class="btn chico activo" type="button">Inicio → fin</button>
+        <button id="orden-atras" class="btn chico" type="button">Fin → inicio</button>
+      </div>
+      <div id="lista-proyectos" class="lista-proyectos"></div>
+
+      <div id="editar-proyecto" class="caja oculto">
+        <h3>Editar proyecto seleccionado</h3>
+        <form id="form-editar" class="formulario">
+          <label>Nombre <input id="e-nombre" maxlength="50"></label>
+          <label>Presupuesto (S/) <input id="e-presupuesto" type="number" min="0" step="0.01"></label>
+          <button type="submit" class="btn">Guardar cambios</button>
+        </form>
+      </div>
+
+      <div class="caja">
+        <h3>Datos</h3>
+        <div class="fila-botones">
+          <button id="btn-demo" class="btn chico" type="button">Cargar demostración</button>
+          <button id="btn-exportar" class="btn chico" type="button">Descargar .txt</button>
+          <label class="btn chico">Importar .txt<input id="archivo-importar" type="file" accept=".txt" hidden></label>
+          <button id="btn-borrar-todo" class="btn chico peligro" type="button">Borrar todo</button>
+        </div>
+        <p class="nota">Los cambios se guardan solos en este navegador (localStorage), usando <code>Persistencia.cpp</code>.</p>
+      </div>
+    </section>
+
+    <!-- ===================== PANEL CENTRAL ===================== -->
+    <section class="panel" aria-labelledby="titulo-proyecto">
+      <h2 id="titulo-proyecto">Tareas <span class="etiqueta-ed">árbol N-ario + grafo</span></h2>
+      <div id="sin-proyecto-centro" class="vacio">Cree o seleccione un proyecto para ver sus tareas.</div>
+
+      <div id="contenido-centro" class="oculto">
+        <div class="progreso">
+          <div class="progreso-texto"><span>Avance del proyecto</span><strong id="progreso-valor">0 %</strong></div>
+          <div class="barra"><div id="progreso-barra" class="relleno ok" style="width:0%"></div></div>
+        </div>
+
+        <form id="form-tarea" class="formulario en-linea">
+          <label>Tarea <input id="t-nombre" maxlength="50" required placeholder="Nombre de la tarea"></label>
+          <label>Prioridad
+            <select id="t-prioridad"><option value="1">Alta</option><option value="2" selected>Media</option><option value="3">Baja</option></select>
+          </label>
+          <label>Fecha límite <input id="t-fecha" type="date"></label>
+          <label>Es subtarea de <select id="t-padre"></select></label>
+          <button type="submit" class="btn primario">Agregar</button>
+        </form>
+
+        <ul id="arbol" class="arbol"></ul>
+
+        <div class="caja">
+          <h3>Dependencias <span class="etiqueta-ed">grafo dirigido acíclico</span></h3>
+          <form id="form-dep" class="formulario en-linea">
+            <label>Tarea previa <select id="d-origen"></select></label>
+            <span class="flecha" aria-hidden="true">→</span>
+            <label>Tarea que depende <select id="d-destino"></select></label>
+            <button type="submit" class="btn">Agregar dependencia</button>
+          </form>
+          <ul id="lista-dep" class="lista-simple"></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== PANEL DERECHO ===================== -->
+    <section class="panel" aria-labelledby="t-gastos">
+      <h2 id="t-gastos">Gastos <span class="etiqueta-ed">lista simplemente enlazada</span></h2>
+      <div id="sin-proyecto-derecha" class="vacio">Seleccione un proyecto para registrar gastos.</div>
+
+      <div id="contenido-derecha" class="oculto">
+        <div id="resumen-presupuesto" class="resumen"></div>
+
+        <form id="form-gasto" class="formulario en-linea">
+          <label>Monto (S/) <input id="g-monto" type="number" min="0.01" step="0.01" required></label>
+          <label>Categoría <input id="g-categoria" maxlength="40" required placeholder="Materiales"></label>
+          <label>Descripción <input id="g-descripcion" maxlength="80" placeholder="Opcional"></label>
+          <button type="submit" class="btn primario">Registrar</button>
+        </form>
+
+        <div class="fila-botones" role="group" aria-label="Orden de los gastos">
+          <button class="btn chico activo" data-orden="0" type="button">Orden de registro</button>
+          <button class="btn chico" data-orden="1" type="button">Quicksort ↑</button>
+          <button class="btn chico" data-orden="2" type="button">Quicksort ↓</button>
+        </div>
+        <table class="tabla">
+          <thead><tr><th>ID</th><th>Monto</th><th>Categoría</th><th>Descripción</th><th></th></tr></thead>
+          <tbody id="tabla-gastos"></tbody>
+        </table>
+
+        <div class="caja">
+          <h3>Búsquedas</h3>
+          <form id="form-buscar-texto" class="formulario en-linea">
+            <label>Texto (secuencial) <input id="b-texto" placeholder="categoría o descripción"></label>
+            <button type="submit" class="btn chico">Buscar</button>
+          </form>
+          <form id="form-buscar-monto" class="formulario en-linea">
+            <label>Monto exacto (binaria) <input id="b-monto" type="number" step="0.01" min="0"></label>
+            <button type="submit" class="btn chico">Buscar</button>
+          </form>
+          <div id="resultado-busqueda" class="resultado"></div>
+        </div>
+      </div>
+
+      <div class="caja">
+        <h3>Historial <span class="etiqueta-ed">pila (LIFO)</span></h3>
+        <button id="btn-deshacer" class="btn" type="button">Deshacer última acción (pop)</button>
+        <ol id="lista-historial" class="historial"></ol>
+      </div>
+    </section>
+  </main>
+
+  <!-- ui.js define "Module" ANTES de que se cargue organizador.js -->
+  <script src="ui.js"></script>
+  <script src="organizador.js"></script>
+</body>
+</html>
